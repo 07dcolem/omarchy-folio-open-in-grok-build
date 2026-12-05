@@ -1,0 +1,49 @@
+#!/bin/bash
+# Open the selected folder in the Grok Build TUI.
+# Folio appends the selected path as $1 (see /usr/share/doc/folio/plugins.md).
+set -euo pipefail
+
+dir="${1:-}"
+if [[ -z "$dir" || ! -d "$dir" ]]; then
+  echo "open-grok: need an existing directory (got: ${dir:-none})" >&2
+  exit 1
+fi
+
+# GUI-launched actions can miss login PATH. Use the mise shim so we stay on
+# the pinned legacy-stable channel and skip the omarchy-agent-accounts
+# dispatcher that would otherwise come first on PATH.
+export PATH="${HOME}/.local/share/mise/shims:${HOME}/.local/bin:/usr/local/bin:/usr/bin:/bin${PATH:+:${PATH}}"
+GROK="${HOME}/.local/share/mise/shims/grok"
+if [[ ! -x "$GROK" ]]; then
+  GROK="$(command -v grok || true)"
+fi
+if [[ -z "${GROK}" ]]; then
+  echo "open-grok: grok not found" >&2
+  exit 127
+fi
+
+if command -v xdg-terminal-exec >/dev/null 2>&1; then
+  if xdg-terminal-exec --dir="$dir" -- "$GROK"; then
+    exit 0
+  fi
+fi
+
+# Fallbacks if xdg-terminal-exec is missing or fails.
+if command -v kitty >/dev/null 2>&1; then
+  exec kitty --working-directory="$dir" -- "$GROK"
+fi
+if command -v omarchy-launch-terminal >/dev/null 2>&1; then
+  exec omarchy-launch-terminal --dir="$dir" -- "$GROK"
+fi
+if command -v ghostty >/dev/null 2>&1; then
+  exec ghostty --working-directory="$dir" -e "$GROK"
+fi
+if command -v alacritty >/dev/null 2>&1; then
+  exec alacritty --working-directory="$dir" -e "$GROK"
+fi
+if command -v foot >/dev/null 2>&1; then
+  exec foot --working-directory="$dir" "$GROK"
+fi
+
+echo "open-grok: no terminal launcher worked" >&2
+exit 1

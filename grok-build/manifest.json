@@ -1,0 +1,13 @@
+{
+  "folio": 1,
+  "actions": [
+    {
+      "id": "open-grok",
+      "label": "Open in Grok Build",
+      "types": ["inode/directory"],
+      "single": true,
+      "command": ["./open-grok"],
+      "detach": true
+    }
+  ]
+}
